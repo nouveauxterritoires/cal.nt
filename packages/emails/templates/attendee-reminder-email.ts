@@ -1,5 +1,6 @@
 import dayjs from "@calcom/dayjs";
 import "@calcom/dayjs/locales";
+import { getRichDescription } from "@calcom/lib/CalEventParser";
 import { getReplyToHeader } from "@calcom/lib/getReplyToHeader";
 
 import renderEmail from "../src/renderEmail";
@@ -28,7 +29,7 @@ export default class AttendeeReminderEmail extends AttendeeScheduledEmail {
         calEvent: this.calEvent,
         attendee: this.attendee,
       }),
-      text: this.getTextBody("attendee_reminder_email_title", ""),
+      text: `${this.t("attendee_reminder_email_title")}\n\n${this.t("when")}:\n${date}\n\n${getRichDescription(this.calEvent, this.t)}`.trim(),
     };
   }
 }

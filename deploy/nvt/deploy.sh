@@ -25,7 +25,8 @@ SSH_PORT="2222"
 REMOTE_DIR="/home/cal/cal.nvt"          # dossier de déploiement sur le serveur
 DOMAIN="cal.nvt.one"
 HOST_PORT="10226"                        # port hôte recevant le trafic d'Evolix (pont HAProxy)
-EXPECTED_BRANCH="integration/local-test"
+EXPECTED_BRANCH="${EXPECTED_BRANCH:-integration/local-test}"
+MIN_FREE_MB=9000                         # mémoire disponible exigée avant de builder (Next.js 16 : pic > 7 Go)
 COMPOSE="docker compose -f docker-compose.prod.yml"
 # ---------------------------------------------------------------------------
 
@@ -95,6 +96,31 @@ else
 fi
 REMOTE
 
+# Clé des routes /api/cron/* : ajoutée aux .env créés avant les rappels de rendez-vous.
+${SSH} "cd ${REMOTE_DIR} && if ! grep -q '^CRON_API_KEY=.' .env; then sed -i '/^CRON_API_KEY=/d' .env; printf '\nCRON_API_KEY=%s\n' \"\$(openssl rand -hex 32)\" >> .env; echo '  → CRON_API_KEY générée.'; fi"
+
+# --- 2 bis. Garde-fous : mémoire, sauvegarde, retour arrière -----------------
+say "Mémoire disponible sur le serveur"
+FREE_MB="$(${SSH} "free -m" | awk '/^Mem:/ {print $7}')"
+echo "  → ${FREE_MB} Mo disponibles (minimum ${MIN_FREE_MB})"
+[ "${FREE_MB}" -ge "${MIN_FREE_MB}" ] || die "Mémoire insuffisante : le build pourrait faire tomber les autres applications du serveur."
+
+STAMP="$(date +%Y-%m-%d-%H%M)"
+say "Sauvegarde de la base et des images actuelles (${STAMP})"
+${SSH} "bash -s" <<REMOTE
+set -euo pipefail
+mkdir -p ~/backups
+if docker ps --format '{{.Names}}' | grep -qx cal-database; then
+  docker exec cal-database sh -c 'pg_dump -U "\$POSTGRES_USER" "\$POSTGRES_DB"' | gzip > ~/backups/cal-db-${STAMP}.sql.gz
+  gzip -t ~/backups/cal-db-${STAMP}.sql.gz
+  [ "\$(stat -c %s ~/backups/cal-db-${STAMP}.sql.gz)" -gt 100000 ] || { echo "Sauvegarde anormalement petite"; exit 1; }
+  ls -lh ~/backups/cal-db-${STAMP}.sql.gz
+fi
+for image in cal-nvt-web cal-nvt-api; do
+  if docker image inspect \${image}:latest >/dev/null 2>&1; then docker tag \${image}:latest \${image}:previous; fi
+done
+REMOTE
+
 # --- 3. Build + démarrage ---------------------------------------------------
 # Build SÉQUENTIEL (un service à la fois) : deux builds en parallèle saturaient la RAM (OOM/reboot).
 # Cache inline BuildKit (voir cache_from dans le compose) → réutilise les couches inchangées au build suivant.
@@ -108,7 +134,7 @@ say "Démarrage base + redis"
 ${SSH} "cd ${REMOTE_DIR} && ${COMPOSE} up -d database redis"
 
 say "Démarrage web + api v2 (migrations Prisma auto via start.sh) + façade Caddy"
-${SSH} "cd ${REMOTE_DIR} && ${COMPOSE} up -d calcom calcom-api caddy"
+${SSH} "cd ${REMOTE_DIR} && ${COMPOSE} up -d calcom calcom-api caddy cron"
 
 # --- 4. État ---------------------------------------------------------------
 say "État des conteneurs"
@@ -128,5 +154,8 @@ Vérifs / actions (une fois) :
   • SSO Keycloak : éditer ${REMOTE_DIR}/.env (KEYCLOAK_*, SSO_KEYCLOAK_ENABLED=true) puis relancer ce script.
     Redirect URI Keycloak = https://${DOMAIN}/api/auth/callback/keycloak
   • Logs : ssh -p ${SSH_PORT} ${SSH_USER}@${SSH_HOST} 'cd ${REMOTE_DIR} && ${COMPOSE} logs -f calcom calcom-api caddy'
+  • Retour arrière : docker tag cal-nvt-web:previous cal-nvt-web:latest (idem cal-nvt-api) puis ${COMPOSE} up -d
+    (la table AttendeeReminder ajoutée par la migration est ignorée par l'ancienne version)
+  • Rappels de rendez-vous : docker logs cal-cron
   • Mise à jour future : relancer  bash deploy/nvt/deploy.sh
 NOTE

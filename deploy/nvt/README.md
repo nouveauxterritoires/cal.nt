@@ -58,6 +58,14 @@ rebuild, restart). L'`.env` distant et ses secrets sont préservés entre les ru
    ```
 3. Relancer `bash deploy/nvt/deploy.sh`. Login via `https://cal.nvt.one/api/auth/signin/keycloak`.
 
+## Rappels de rendez-vous
+
+- Réglage par type de rendez-vous : onglet **Avancé** → « Envoyer un rappel aux participants » (désactivé par défaut, 24 h avant).
+- Le conteneur `cal-cron` appelle `POST /api/cron/attendeeReminders` toutes les 5 min avec `CRON_API_KEY`.
+- Journal : `docker logs cal-cron` (n'écrit que les envois et les erreurs). Suivi en base : table `AttendeeReminder`.
+- Langue des e-mails : français, modifiable avec `ATTENDEE_REMINDER_LOCALE`.
+- Pas de rappel si le RDV est annulé, reporté, pris après l'heure du rappel, ou si plus de la moitié du délai est écoulée.
+
 ## Workflows n8n
 
 Côté cal = webhooks natifs signés (HMAC). Voir `docs/workflows-n8n/README.md`.

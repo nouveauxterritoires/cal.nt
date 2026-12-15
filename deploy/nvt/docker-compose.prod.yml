@@ -111,3 +111,25 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on: [calcom, calcom-api]
+
+  # Déclenche toutes les 5 min l'envoi des rappels de rendez-vous (POST /api/cron/attendeeReminders).
+  # Réutilise l'image Caddy déjà présente (busybox wget). Sans CRON_API_KEY, la route répond 401.
+  cron:
+    container_name: cal-cron
+    image: caddy:2-alpine
+    restart: always
+    networks: [stack]
+    environment:
+      - CRON_API_KEY=${CRON_API_KEY}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          sleep 300
+          result="$$(wget -q -T 120 -O - --header "authorization: $$CRON_API_KEY" --post-data "" http://calcom:3000/api/cron/attendeeReminders 2>&1)" || result="ERREUR $$result"
+          case "$$result" in
+            '{"sent":0,"failed":0}') ;;
+            *) echo "$$(date -u +%FT%TZ) rappels: $$result" ;;
+          esac
+        done
+    depends_on: [calcom]
