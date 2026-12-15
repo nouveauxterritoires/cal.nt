@@ -1,3 +1,4 @@
+import { isCronRequestAuthorized } from "@calcom/lib/cronAuth";
 import { defaultResponderForAppDir } from "app/api/defaultResponderForAppDir";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -8,7 +9,7 @@ import prisma from "@calcom/prisma";
 async function postHandler(req: NextRequest) {
   const apiKey = req.headers.get("authorization") || req.nextUrl.searchParams.get("apiKey");
 
-  if (process.env.CRON_API_KEY !== apiKey) {
+  if (!isCronRequestAuthorized(apiKey)) {
     return NextResponse.json({ message: "Not authenticated" }, { status: 401 });
   }
 

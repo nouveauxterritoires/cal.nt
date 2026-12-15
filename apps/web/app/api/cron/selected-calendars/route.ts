@@ -3,6 +3,7 @@
  *
  * It works in conjunction with `/api/cron/credentials` route(which creates the Credential records for all the members of an organization that has delegation credentials enabled)
  */
+import { isCronRequestAuthorized } from "@calcom/lib/cronAuth";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -27,7 +28,7 @@ const log = logger.getSubLogger({ prefix: ["[api]", "[delegation]", "[selected-c
 const validateRequest = (req: NextRequest) => {
   const url = new URL(req.url);
   const apiKey = req.headers.get("authorization") || url.searchParams.get("apiKey");
-  if (![process.env.CRON_API_KEY, `Bearer ${process.env.CRON_SECRET}`].includes(`${apiKey}`)) {
+  if (!isCronRequestAuthorized(apiKey)) {
     throw new HttpError({ statusCode: 401, message: "Unauthorized" });
   }
 };

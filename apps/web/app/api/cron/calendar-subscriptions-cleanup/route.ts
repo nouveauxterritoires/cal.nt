@@ -1,3 +1,4 @@
+import { isCronRequestAuthorized } from "@calcom/lib/cronAuth";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
@@ -16,7 +17,7 @@ import { defaultResponderForAppDir } from "@calcom/web/app/api/defaultResponderF
 async function getHandler(request: NextRequest) {
   const apiKey = request.headers.get("authorization") || request.nextUrl.searchParams.get("apiKey");
 
-  if (![process.env.CRON_API_KEY, `Bearer ${process.env.CRON_SECRET}`].includes(`${apiKey}`)) {
+  if (!isCronRequestAuthorized(apiKey)) {
     return NextResponse.json({ message: "Forbidden" }, { status: 403 });
   }
 
