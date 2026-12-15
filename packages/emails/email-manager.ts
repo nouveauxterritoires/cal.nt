@@ -29,6 +29,7 @@ import AttendeeCancelledEmail from "./templates/attendee-cancelled-email";
 import AttendeeCancelledSeatEmail from "./templates/attendee-cancelled-seat-email";
 import AttendeeDeclinedEmail from "./templates/attendee-declined-email";
 import AttendeeLocationChangeEmail from "./templates/attendee-location-change-email";
+import AttendeeReminderEmail from "./templates/attendee-reminder-email";
 import AttendeeRequestEmail from "./templates/attendee-request-email";
 import AttendeeRescheduledEmail from "./templates/attendee-rescheduled-email";
 import AttendeeScheduledEmail from "./templates/attendee-scheduled-email";
@@ -557,6 +558,11 @@ export const sendCancelledEmailsAndSMS = async (
   await Promise.all(emailsToSend);
   const eventCancelledSms = new EventCancelledSMS(calEvent);
   await eventCancelledSms.sendSMSToAttendees();
+};
+
+/** Rejects when the email could not be handed over to the mail server, so that the caller can retry. */
+export const sendAttendeeReminderEmail = async (calEvent: CalendarEvent, attendee: Person): Promise<void> => {
+  await new AttendeeReminderEmail(formatCalEvent(calEvent), attendee).sendEmail();
 };
 
 export const sendOrganizerRequestReminderEmail = async (

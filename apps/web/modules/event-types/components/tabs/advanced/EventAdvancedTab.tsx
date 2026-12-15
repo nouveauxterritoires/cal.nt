@@ -61,6 +61,7 @@ import CustomEventTypeModal from "./CustomEventTypeModal";
 import type { EmailNotificationToggleCustomClassNames } from "./DisableAllEmailsSetting";
 import { DisableAllEmailsSetting } from "./DisableAllEmailsSetting";
 import type { DisableReschedulingCustomClassNames } from "./DisableReschedulingController";
+import { AttendeeReminderController } from "./AttendeeReminderController";
 import DisableReschedulingController from "./DisableReschedulingController";
 import { FormBuilder } from "./FormBuilder";
 import type { RequiresConfirmationCustomClassNames } from "./RequiresConfirmationController";
@@ -1428,6 +1429,7 @@ export const EventAdvancedTab = ({
           </SettingsToggle>
         )}
       />
+      {!isPlatform && <AttendeeReminderController eventType={eventType} />}
       <Controller
         name="showOptimizedSlots"
         render={({ field: { onChange, value } }) => {

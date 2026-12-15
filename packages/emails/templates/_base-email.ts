@@ -13,6 +13,8 @@ import { sanitizeDisplayName } from "../lib/sanitizeDisplayName";
 
 export default class BaseEmail {
   name = "";
+  /** By default a delivery failure is only logged. Set to true when the caller must know about it. */
+  protected throwOnDeliveryFailure = false;
 
   protected getTimezone() {
     return "";
@@ -85,14 +87,15 @@ export default class BaseEmail {
           }
         }
       )
-    ).catch((e) =>
+    ).catch((e) => {
       console.error(
         "sendEmail",
         `from: ${"from" in payloadWithUnEscapedSubject ? payloadWithUnEscapedSubject.from : ""}`,
         `subject: ${"subject" in payloadWithUnEscapedSubject ? payloadWithUnEscapedSubject.subject : ""}`,
         e
-      )
-    );
+      );
+      if (this.throwOnDeliveryFailure) throw e;
+    });
     return new Promise((resolve) => resolve("send mail async"));
   }
   protected getMailerOptions() {

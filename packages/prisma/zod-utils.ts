@@ -167,6 +167,13 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
         .optional(),
     })
     .optional(),
+  // Cal.nt: email reminder sent to the attendees before the booking. Off unless explicitly enabled.
+  attendeeReminder: z
+    .object({
+      enabled: z.boolean(),
+      hoursBefore: z.number().int().min(1).max(168),
+    })
+    .optional(),
   managedEventConfig: z
     .object({
       unlockedFields: z.custom<{ [k in keyof Omit<Prisma.EventTypeSelect, "id">]: true }>().optional(),

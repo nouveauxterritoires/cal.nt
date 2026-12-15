@@ -913,6 +913,7 @@ model Booking {
   expenseLogs            CreditExpenseLog[]
   report                 BookingReport?
   wrongAssignmentReports WrongAssignmentReport[]
+  attendeeReminders      AttendeeReminder[]
 
   // @@partial_index([reassignById])
 
@@ -1091,6 +1092,18 @@ model ReminderMail {
 
   @@index([referenceId])
   @@index([reminderType])
+}
+
+// Cal.nt: one row per reminder email sent to an attendee. The unique key guarantees a single send.
+model AttendeeReminder {
+  id            Int      @id @default(autoincrement())
+  booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bookingId     Int
+  attendeeEmail String
+  hoursBefore   Int
+  createdAt     DateTime @default(now())
+
+  @@unique([bookingId, attendeeEmail])
 }
 
 model Payment {
