@@ -214,7 +214,7 @@
     "brace-expansion@^2.0.1": "2.1.7",
     "brace-expansion@^2.0.2": "2.1.7",
     "i18next-fs-backend": "^2.6.6",
-    "dompurify": "3.4.18",
+    "dompurify": "3.5.1",
     "cookie": "0.7.2",
     "@babel/core": "7.29.6",
     "effect": "3.20.0",
