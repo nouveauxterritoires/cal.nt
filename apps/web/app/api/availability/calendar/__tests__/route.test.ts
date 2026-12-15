@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it, vi } from "vitest";
 
 import prismaMock from "@calcom/testing/lib/__mocks__/prismaMock";
@@ -63,7 +64,7 @@ describe("assertSameOrigin", () => {
 
 describe("POST/DELETE /api/availability/calendar (CSRF)", () => {
   it("rejects a cross-origin POST before touching session or data", async () => {
-    const req = new Request(`${WEBAPP_URL}/api/availability/calendar`, {
+    const req = new NextRequest(`${WEBAPP_URL}/api/availability/calendar`, {
       method: "POST",
       headers: { origin: evilOrigin, "content-type": "text/plain" },
       body: requestBody,
@@ -73,7 +74,7 @@ describe("POST/DELETE /api/availability/calendar (CSRF)", () => {
   });
 
   it("rejects a cross-origin DELETE before touching session or data", async () => {
-    const req = new Request(
+    const req = new NextRequest(
       `${WEBAPP_URL}/api/availability/calendar?integration=cal_google&externalId=id`,
       {
         method: "DELETE",

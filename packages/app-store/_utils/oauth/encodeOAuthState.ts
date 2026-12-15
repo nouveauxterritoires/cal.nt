@@ -7,7 +7,7 @@ import type { IntegrationOAuthCallbackState } from "../../types";
  * Signs an OAuth callback state with an HMAC nonce bound to the user session so
  * that decodeOAuthState can verify the state was created by us for this user.
  */
-export function signOAuthState(state: IntegrationOAuthCallbackState, userId?: number): string {
+export function signOAuthState(state: Partial<IntegrationOAuthCallbackState>, userId?: number): string {
   const signedState = { ...state };
 
   if (userId && process.env.NEXTAUTH_SECRET) {

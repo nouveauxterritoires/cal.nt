@@ -25,7 +25,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     });
 
-    let callbackState: IntegrationOAuthCallbackState = { fromApp: false };
+    let callbackState: Partial<IntegrationOAuthCallbackState> = { fromApp: false };
     if (typeof req.query.state === "string") {
       try {
         callbackState = { ...callbackState, ...JSON.parse(req.query.state) };
