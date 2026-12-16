@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReminderDue } from "./reminderTiming";
+import { getConfiguredDelays, getDueDelay, isReminderDue } from "./reminderTiming";
 
 const startTime = new Date("2026-12-20T14:00:00Z");
 const createdAt = new Date("2026-12-10T09:00:00Z");
@@ -29,5 +29,37 @@ describe("isReminderDue", () => {
     expect(due("2026-12-20T12:59:00Z", { hoursBefore: 1 })).toBe(false);
     expect(due("2026-12-20T13:05:00Z", { hoursBefore: 1 })).toBe(true);
     expect(due("2026-12-20T13:35:00Z", { hoursBefore: 1 })).toBe(false);
+  });
+});
+
+describe("getDueDelay", () => {
+  const delay = (now: string, overrides = {}) =>
+    getDueDelay({ delays: [24, 1, 48], startTime, createdAt, now: new Date(now), ...overrides });
+
+  it("returns each delay in turn", () => {
+    expect(delay("2026-12-18T13:00:00Z")).toBe(null);
+    expect(delay("2026-12-18T14:05:00Z")).toBe(48);
+    expect(delay("2026-12-19T14:05:00Z")).toBe(24);
+    expect(delay("2026-12-20T13:05:00Z")).toBe(1);
+  });
+
+  it("never falls back to an older reminder", () => {
+    // 40 h before: the 72 h reminder is still within its own window, but the 48 h one has taken over.
+    expect(delay("2026-12-18T22:00:00Z", { delays: [72, 48] })).toBe(48);
+    // 40 min before, after an outage: too late for the 1 h reminder is 30 min, so it is still sent, alone.
+    expect(delay("2026-12-20T13:20:00Z")).toBe(1);
+  });
+
+  it("only keeps the reminders that are still ahead of a late booking", () => {
+    const late = { createdAt: new Date("2026-12-20T09:00:00Z") };
+    expect(delay("2026-12-20T09:05:00Z", late)).toBe(null);
+    expect(delay("2026-12-20T13:05:00Z", late)).toBe(1);
+  });
+});
+
+describe("getConfiguredDelays", () => {
+  it("reads a single reminder, several reminders, and ignores duplicates", () => {
+    expect(getConfiguredDelays({ hoursBefore: 24 })).toEqual([24]);
+    expect(getConfiguredDelays({ hoursBefore: 24, additionalHoursBefore: [1, 24] })).toEqual([24, 1]);
   });
 });

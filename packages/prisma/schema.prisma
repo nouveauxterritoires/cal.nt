@@ -1094,7 +1094,7 @@ model ReminderMail {
   @@index([reminderType])
 }
 
-// Cal.nt: one row per reminder email sent to an attendee. The unique key guarantees a single send.
+// Cal.nt: one row per reminder email sent to an attendee. The unique key guarantees a single send of each reminder.
 model AttendeeReminder {
   id            Int      @id @default(autoincrement())
   booking       Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
@@ -1103,7 +1103,7 @@ model AttendeeReminder {
   hoursBefore   Int
   createdAt     DateTime @default(now())
 
-  @@unique([bookingId, attendeeEmail])
+  @@unique([bookingId, attendeeEmail, hoursBefore])
 }
 
 model Payment {

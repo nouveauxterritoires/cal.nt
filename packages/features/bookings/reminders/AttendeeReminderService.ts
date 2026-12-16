@@ -7,7 +7,7 @@ import { bookingMetadataSchema, EventTypeMetaDataSchema } from "@calcom/prisma/z
 import type { CalendarEvent, Person } from "@calcom/types/Calendar";
 import type { TFunction } from "i18next";
 import type { AttendeeReminderRepository, BookingForReminder } from "./AttendeeReminderRepository";
-import { isReminderDue, MAX_REMINDER_HOURS } from "./reminderTiming";
+import { getConfiguredDelays, getDueDelay, MAX_REMINDER_HOURS } from "./reminderTiming";
 
 const log = logger.getSubLogger({ prefix: ["[AttendeeReminderService]"] });
 
@@ -42,12 +42,16 @@ export class AttendeeReminderService {
       const reminder = EventTypeMetaDataSchema.safeParse(booking.eventType?.metadata).data?.attendeeReminder;
       if (!reminder?.enabled) continue;
 
-      const { hoursBefore } = reminder;
       const { startTime, createdAt } = booking;
-      if (!isReminderDue({ startTime, createdAt, hoursBefore, now })) continue;
+      const hoursBefore = getDueDelay({ delays: getConfiguredDelays(reminder), startTime, createdAt, now });
+      if (hoursBefore === null) continue;
 
       const { attendees, calEvent } = this.buildCalendarEvent(booking, translate);
-      const alreadySent = new Set(booking.attendeeReminders.map(({ attendeeEmail }) => attendeeEmail));
+      const alreadySent = new Set(
+        booking.attendeeReminders
+          .filter((sent) => sent.hoursBefore === hoursBefore)
+          .map(({ attendeeEmail }) => attendeeEmail)
+      );
 
       for (const attendee of attendees) {
         if (alreadySent.has(attendee.email) || isSmsCalEmail(attendee.email)) continue;
@@ -71,11 +75,11 @@ export class AttendeeReminderService {
     hoursBefore: number;
   }): Promise<"sent" | "failed" | null> {
     const { repository, sendReminderEmail } = this.deps;
-    const key = { bookingId: booking.id, attendeeEmail: attendee.email };
+    const key = { bookingId: booking.id, attendeeEmail: attendee.email, hoursBefore };
 
     if (!(await repository.isStillScheduled({ bookingId: booking.id, startTime: booking.startTime })))
       return null;
-    if (!(await repository.claim({ ...key, hoursBefore }))) return null;
+    if (!(await repository.claim(key))) return null;
 
     try {
       await sendReminderEmail({ ...calEvent, attendeeSeatId: attendee.seatReferenceUid }, attendee);

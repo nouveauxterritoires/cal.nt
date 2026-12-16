@@ -60,11 +60,12 @@ rebuild, restart). L'`.env` distant et ses secrets sont préservés entre les ru
 
 ## Rappels de rendez-vous
 
-- Réglage par type de rendez-vous : onglet **Avancé** → « Envoyer un rappel aux participants » (désactivé par défaut, 24 h avant).
+- Réglage par type de rendez-vous : onglet **Avancé** → « Envoyer un rappel aux participants » (désactivé par défaut, 24 h avant, jusqu'à 3 rappels).
 - Le conteneur `cal-cron` appelle `POST /api/cron/attendeeReminders` toutes les 5 min avec `CRON_API_KEY`.
 - Journal : `docker logs cal-cron` (n'écrit que les envois et les erreurs). Suivi en base : table `AttendeeReminder`.
 - Langue des e-mails : français, modifiable avec `ATTENDEE_REMINDER_LOCALE`.
 - Pas de rappel si le RDV est annulé, reporté, pris après l'heure du rappel, ou si plus de la moitié du délai est écoulée.
+- Après une panne, seul le rappel le plus récent est envoyé, jamais deux d'un coup.
 
 ## Workflows n8n
 

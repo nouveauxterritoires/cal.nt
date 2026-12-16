@@ -17,7 +17,7 @@ const bookingForReminderSelect = {
   user: { select: { name: true, email: true, timeZone: true } },
   attendees: { select: { id: true, name: true, email: true, timeZone: true }, orderBy: { id: "asc" } },
   seatsReferences: { select: { attendeeId: true, referenceUid: true } },
-  attendeeReminders: { select: { attendeeEmail: true } },
+  attendeeReminders: { select: { attendeeEmail: true, hoursBefore: true } },
   eventType: {
     select: {
       title: true,
@@ -74,7 +74,7 @@ export class AttendeeReminderRepository {
   }
 
   /** Gives the reservation back after a delivery failure so that the next run retries. */
-  async release({ bookingId, attendeeEmail }: { bookingId: number; attendeeEmail: string }): Promise<void> {
-    await this.prismaClient.attendeeReminder.deleteMany({ where: { bookingId, attendeeEmail } });
+  async release(reminder: { bookingId: number; attendeeEmail: string; hoursBefore: number }): Promise<void> {
+    await this.prismaClient.attendeeReminder.deleteMany({ where: reminder });
   }
 }

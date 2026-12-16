@@ -25,3 +25,33 @@ export function isReminderDue({
 
   return createdAt.getTime() < dueAt && now.getTime() >= dueAt && now.getTime() < tooLateAt;
 }
+
+/** All the delays configured for an event type, whatever their order. */
+export function getConfiguredDelays(reminder: {
+  hoursBefore: number;
+  additionalHoursBefore?: number[];
+}): number[] {
+  return Array.from(new Set([reminder.hoursBefore, ...(reminder.additionalHoursBefore ?? [])]));
+}
+
+/**
+ * The delay whose reminder has to be sent now, or null. Only the latest delay reached is considered: after
+ * an outage, an attendee never receives an older reminder on top of the current one.
+ */
+export function getDueDelay({
+  delays,
+  startTime,
+  createdAt,
+  now,
+}: {
+  delays: number[];
+  startTime: Date;
+  createdAt: Date;
+  now: Date;
+}): number | null {
+  const reached = delays.filter((hours) => now.getTime() >= startTime.getTime() - hours * HOUR_IN_MS);
+  if (reached.length === 0) return null;
+
+  const hoursBefore = Math.min(...reached);
+  return isReminderDue({ startTime, createdAt, hoursBefore, now }) ? hoursBefore : null;
+}

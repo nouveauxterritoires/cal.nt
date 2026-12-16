@@ -57,14 +57,14 @@ describe("AttendeeReminderService", () => {
   const repository = {
     findCandidates: async () => candidates,
     isStillScheduled: async () => stillScheduled,
-    claim: async ({ bookingId, attendeeEmail }) => {
-      const key = `${bookingId}:${attendeeEmail}`;
+    claim: async ({ bookingId, attendeeEmail, hoursBefore }) => {
+      const key = `${bookingId}:${attendeeEmail}:${hoursBefore}`;
       if (claimed.has(key)) return false;
       claimed.add(key);
       return true;
     },
-    release: async ({ bookingId, attendeeEmail }) => {
-      claimed.delete(`${bookingId}:${attendeeEmail}`);
+    release: async ({ bookingId, attendeeEmail, hoursBefore }) => {
+      claimed.delete(`${bookingId}:${attendeeEmail}:${hoursBefore}`);
     },
   } as AttendeeReminderRepository;
 
@@ -132,6 +132,20 @@ describe("AttendeeReminderService", () => {
     expect(await service.sendDueReminders(now)).toEqual({ sent: 1, failed: 1 });
     expect(await service.sendDueReminders(now)).toEqual({ sent: 1, failed: 0 });
     expect(recipients()).toEqual(["a@mairie.test", "b@mairie.test", "a@mairie.test"]);
+  });
+
+  it("sends each configured reminder once", async () => {
+    const metadata = { attendeeReminder: { enabled: true, hoursBefore: 24, additionalHoursBefore: [1] } };
+    candidates = [booking({}, { metadata })];
+    const oneHourBefore = new Date("2026-12-20T13:05:00Z");
+    for (const date of [now, now, oneHourBefore, oneHourBefore]) await service.sendDueReminders(date);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips the reminders already recorded for this delay only", async () => {
+    const attendeeReminders = [{ attendeeEmail: "client@mairie.test", hoursBefore: 48 }];
+    candidates = [booking({ attendeeReminders })];
+    expect(await service.sendDueReminders(now)).toEqual({ sent: 1, failed: 0 });
   });
 
   it("uses the generated video link and the seat reference of the attendee", async () => {

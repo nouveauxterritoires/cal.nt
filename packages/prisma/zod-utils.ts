@@ -167,11 +167,13 @@ const _eventTypeMetaDataSchemaWithoutApps = z.object({
         .optional(),
     })
     .optional(),
-  // Cal.nt: email reminder sent to the attendees before the booking. Off unless explicitly enabled.
+  // Cal.nt: email reminders sent to the attendees before the booking. Off unless explicitly enabled.
+  // `additionalHoursBefore` is separate from `hoursBefore` so that versions knowing a single reminder still read it.
   attendeeReminder: z
     .object({
       enabled: z.boolean(),
       hoursBefore: z.number().int().min(1).max(168),
+      additionalHoursBefore: z.number().int().min(1).max(168).array().max(2).optional(),
     })
     .optional(),
   managedEventConfig: z
